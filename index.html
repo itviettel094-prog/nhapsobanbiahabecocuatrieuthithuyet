@@ -86,7 +86,7 @@
   /* ===== GIAO DIỆN XANH LÁ THEO ẢNH MẪU ===== */
     :root{ --accent:#15803d; --accent2:#22c55e; --border:#bbf7d0; }
     body{ background:linear-gradient(180deg,#d1fae5,#ecfdf5); }
-    h1{ text-align:center; color:#15803d; font-size:20px; }
+    h1{ text-align:center; color:#15803d; font-size:20px; text-transform:uppercase; }
     .sub{ text-align:center; }
     .card{ border:1.5px solid #86efac; }
     .card h2{ text-align:center; color:#166534; }
@@ -111,6 +111,16 @@
     form > .card:nth-child(4) .tong{ color:#a16207; }
     form > .card:nth-child(1) input, form > .card:nth-child(1) select{ border-color:#86efac; }
     details.card{ background:#fff; border-color:#86efac; }
+.card h2, details.card summary{ text-transform:uppercase; }
+    .bang-wrap{ overflow-x:auto; }
+    .bang-cho{ width:100%; border-collapse:collapse; font-size:13px; }
+    .bang-cho th{ background:#dcfce7; color:#166534; font-weight:600; padding:8px 6px; border:1px solid #86efac; text-align:center; white-space:nowrap; }
+    .bang-cho td{ padding:8px 6px; border:1px solid #bbf7d0; text-align:center; vertical-align:middle; }
+    .bang-cho .cot-ten{ min-width:130px; }
+    .bang-cho .ten{ font-weight:600; }
+    .bang-cho .phu{ font-size:11px; color:var(--muted); }
+    .bang-cho tr.tong-dong td{ background:#f0fdf4; font-weight:700; color:#166534; }
+    .bang-cho .xoa{ background:none; border:none; color:var(--warn); font-size:12.5px; cursor:pointer; padding:2px 6px; width:auto; }
 </style>
 </head>
 <body>
@@ -299,6 +309,50 @@
         '</div>';
       box.appendChild(div);
     });
+    box.querySelectorAll('.xoa').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        DS_CHO.splice(Number(this.dataset.idx), 1);
+        renderDanhSachCho();
+        renderDiemBan();
+      });
+    });
+  }
+
+  // ====== Vẽ danh sách chờ dạng BẢNG (ghi đè hàm cũ ở trên) ======
+  function renderDanhSachCho(){
+    luuDanhSachCho();
+    var card = document.getElementById('dsPhienCard');
+    var box = document.getElementById('dsPhien');
+    var btnGui = document.getElementById('btnSubmit');
+    document.getElementById('dsPhienSoLuong').textContent = DS_CHO.length;
+    btnGui.disabled = DS_CHO.length === 0 || dangGui;
+
+    if (DS_CHO.length === 0) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+
+    var sT = 0, sL = 0, sQ = 0, sK = 0;
+    var h = '<div class="bang-wrap"><table class="bang-cho"><thead><tr>' +
+      '<th>#</th><th>Điểm bán</th><th>Thùng 24</th><th>Lon lẻ</th><th>Quà tặng</th><th>Khách</th><th>Giờ</th><th></th>' +
+      '</tr></thead><tbody>';
+    DS_CHO.forEach(function(e, i){
+      var t = tongSoLuong(e.data);
+      var k = Number(e.data.khachTiepCan) || 0;
+      sT += t.tongThung; sL += t.tongLe; sQ += t.tongQt; sK += k;
+      h += '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        '<td class="cot-ten"><div class="ten">' + e.ten + '</div><div class="phu">' + e.data.vung + '</div></td>' +
+        '<td>' + t.tongThung + '</td>' +
+        '<td>' + t.tongLe + '</td>' +
+        '<td>' + t.tongQt + '</td>' +
+        '<td>' + k + '</td>' +
+        '<td>' + e.gio + '</td>' +
+        '<td><button type="button" class="xoa" data-idx="' + i + '">✕ Xoá</button></td>' +
+        '</tr>';
+    });
+    h += '<tr class="tong-dong"><td></td><td>Tổng</td><td>' + sT + '</td><td>' + sL + '</td><td>' + sQ + '</td><td>' + sK + '</td><td></td><td></td></tr>';
+    h += '</tbody></table></div>';
+    box.innerHTML = h;
+
     box.querySelectorAll('.xoa').forEach(function(btn){
       btn.addEventListener('click', function(){
         DS_CHO.splice(Number(this.dataset.idx), 1);
