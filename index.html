@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root{
+      --bg:#0f172a; --card:#ffffff; --accent:#1d4ed8; --accent2:#0ea5e9;
+      --text:#111827; --muted:#6b7280; --border:#e5e7eb; --ok:#16a34a; --warn:#dc2626;
+    }
+    *{box-sizing:border-box;}
+    body{
+      font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      background:linear-gradient(180deg,#eef2ff,#f8fafc);
+      margin:0; padding:16px; color:var(--text);
+    }
+    .wrap{max-width:680px;margin:0 auto;}
+    h1{font-size:18px;margin:4px 0 2px;}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:16px;}
+    .card{
+      background:var(--card);border:1px solid var(--border);border-radius:14px;
+      padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);
+    }
+    .card h2{font-size:14px;margin:0 0 10px;color:var(--accent);}
+    label{display:block;font-size:13px;color:#374151;margin:10px 0 4px;}
+    input[type=date], input[type=number], input[type=text], select{
+      width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
+      font-size:15px;background:#fff;color:var(--text);
+    }
+    input[readonly]{background:#f3f4f6;color:var(--muted);}
+    textarea{
+      width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
+      font-size:15px;min-height:60px;font-family:inherit;margin-top:10px;
+    }
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+    @media(min-width:520px){.grid4{grid-template-columns:repeat(4,1fr);}}
+    .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+    .small-label{font-size:11px;color:var(--muted);margin-bottom:2px;}
+    .hint{font-size:11.5px;color:var(--muted);margin-top:6px;}
+    button{
+      width:100%;padding:14px;border:none;border-radius:12px;background:var(--accent);
+      color:#fff;font-size:16px;font-weight:600;cursor:pointer;
+    }
+    button:disabled{opacity:.6;}
+    .btn-phu{background:#fff;color:var(--accent);border:1.5px solid var(--accent);}
+    .msg{
+      text-align:center;padding:10px;border-radius:10px;font-size:14px;margin-top:10px;display:none;
+    }
+    .msg.ok{background:#dcfce7;color:var(--ok);display:block;}
+    .msg.err{background:#fee2e2;color:var(--warn);display:block;}
+    .tong{font-size:13px;color:var(--muted);margin-top:8px;}
+
+    .dong-phien{
+      display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+      padding:10px 0;border-bottom:1px solid var(--border);
+    }
+    .dong-phien:last-child{border-bottom:none;}
+    .dong-phien .ten{font-weight:600;font-size:14px;}
+    .dong-phien .diachi{font-size:11.5px;color:var(--muted);margin-top:1px;}
+    .dong-phien .sl{font-size:12.5px;color:#374151;margin-top:4px;}
+    .dong-phien .gio{font-size:12px;color:var(--muted);white-space:nowrap;padding-top:1px;}
+    .dong-phien .stt{
+      display:inline-flex;align-items:center;justify-content:center;
+      width:20px;height:20px;border-radius:50%;background:#f59e0b;color:#fff;
+      font-size:11px;font-weight:700;margin-right:6px;flex:none;
+    }
+    .dong-phien .xoa{
+      background:none;border:none;color:var(--warn);font-size:12.5px;cursor:pointer;
+      padding:2px 6px;width:auto;flex:none;
+    }
+
+    details.card{padding:0;overflow:hidden;}
+    details.card summary{
+      list-style:none;cursor:pointer;padding:14px 16px;font-size:14px;font-weight:600;
+      color:var(--accent);display:flex;align-items:center;gap:8px;user-select:none;
+    }
+    details.card summary::-webkit-details-marker{display:none;}
+    details.card summary::before{
+      content:'';display:inline-block;width:0;height:0;
+      border-left:6px solid var(--accent);border-top:5px solid transparent;border-bottom:5px solid transparent;
+      transition:transform .15s ease;
+    }
+    details.card[open] summary::before{transform:rotate(90deg);}
+    details.card .inner{padding:0 16px 16px;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Báo cáo sản lượng hằng ngày · Kênh tạp hóa</h1>
+    <div class="sub">Chọn điểm bán, điền số liệu rồi bấm "Gửi dữ liệu" (hoặc nhấn Enter ở ô cuối). Dữ liệu sẽ được ghi thẳng vào sheet "Nhập sản lượng". Dùng phím Enter để nhảy nhanh sang ô tiếp theo.</div>
+
+    <form id="form">
+      <div class="card">
+        <h2>Thông tin ca</h2>
+        <div class="row2">
+          <div>
+            <label>Ngày</label>
+            <input type="date" id="ngay" required>
+          </div>
+          <div>
+            <label>Vùng</label>
+            <select id="vung" required>
+              <option value="">— Chọn vùng —</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label>Điểm bán</label>
+            <select id="diemBan" required>
+              <option value="">— Chọn vùng trước —</option>
+            </select>
+          </div>
+          <div>
+            <label>Địa chỉ</label>
+            <input type="text" id="diaChiHienThi" readonly placeholder="—">
+          </div>
+        </div>
+        <div class="hint">Điểm bán đã nhập trong ngày đang chọn sẽ tự ẩn khỏi danh sách để tránh nhập trùng.</div>
+
+        <label>Khách tiếp cận</label>
+        <input type="number" id="khachTiepCan" min="0" placeholder="0">
+      </div>
+
+      <div class="card">
+        <h2>Bán · thùng 24</h2>
+        <div class="grid4">
+          <div><div class="small-label">Premium</div><input type="number" min="0" id="t24_premium" placeholder="0"></div>
+          <div><div class="small-label">Sleek 330 ml</div><input type="number" min="0" id="t24_sleek" placeholder="0"></div>
+          <div><div class="small-label">Trúc Bạch</div><input type="number" min="0" id="t24_truc" placeholder="0"></div>
+          <div><div class="small-label">Bia hơi 500 ml</div><input type="number" min="0" id="t24_biahoi" placeholder="0"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Bán · lon lẻ</h2>
+        <div class="grid4">
+          <div><div class="small-label">Premium</div><input type="number" min="0" id="le_premium" placeholder="0"></div>
+          <div><div class="small-label">Sleek 330 ml</div><input type="number" min="0" id="le_sleek" placeholder="0"></div>
+          <div><div class="small-label">Trúc Bạch</div><input type="number" min="0" id="le_truc" placeholder="0"></div>
+          <div><div class="small-label">Bia hơi 500 ml</div><input type="number" min="0" id="le_biahoi" placeholder="0"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Quà tặng · lon</h2>
+        <div class="grid2">
+          <div><div class="small-label">Premium</div><input type="number" min="0" id="qt_premium" placeholder="0"></div>
+          <div><div class="small-label">Sleek 330 ml</div><input type="number" min="0" id="qt_sleek" placeholder="0"></div>
+        </div>
+        <div class="tong">Tổng quà tặng: <b id="tongQuaTang">0</b></div>
+      </div>
+
+      <details class="card" id="ghiChuDetails">
+        <summary>Ghi chú</summary>
+        <div class="inner">
+          <textarea id="ghiChu" placeholder="Ghi chú (nếu có). Nhấn Enter trong ô này để xuống dòng; dùng Ctrl+Enter để gửi."></textarea>
+        </div>
+      </details>
+
+      <div class="row2">
+        <button type="button" id="btnThemMoi" class="btn-phu">➕ Thêm dòng mới</button>
+        <button type="button" id="btnSubmit">Gửi dữ liệu lên bảng tính</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </form>
+
+    <div class="card" id="dsPhienCard" style="display:none">
+      <h2>Đang chờ gửi (<span id="dsPhienSoLuong">0</span>) — chưa lưu vào sheet</h2>
+      <div id="dsPhien"></div>
+    </div>
+  </div>
+
+<script>
+  var DANH_SACH = [];       // toàn bộ điểm bán
+  var THEO_VUNG = {};       // nhóm theo vùng
+  var DA_NHAP = {};         // map mã điểm bán -> true nếu đã có trong sheet (ngày đang chọn)
+  var DS_CHO = [];          // danh sách đang CHỜ GỬI (chưa đẩy lên sheet), mỗi phần tử: { data, ten, diachi, gio }
+  var dangGui = false;
+
+  function tongSoLuong(data){
+    var t = data.thung24, l = data.lonLe, q = data.quaTang;
+    var tongThung = (Number(t.premium)||0)+(Number(t.sleek330)||0)+(Number(t.trucBach)||0)+(Number(t.biaHoi500)||0);
+    var tongLe = (Number(l.premium)||0)+(Number(l.sleek330)||0)+(Number(l.trucBach)||0)+(Number(l.biaHoi500)||0);
+    var tongQt = (Number(q.premium)||0)+(Number(q.sleek330)||0);
+    return { tongThung: tongThung, tongLe: tongLe, tongQt: tongQt };
+  }
+
+  function dangChoCoMa(ma){
+    return DS_CHO.some(function(e){ return e.data.diemBan === ma; });
+  }
+
+  function renderDanhSachCho(){
+    var card = document.getElementById('dsPhienCard');
+    var box = document.getElementById('dsPhien');
+    var btnGui = document.getElementById('btnSubmit');
+    document.getElementById('dsPhienSoLuong').textContent = DS_CHO.length;
+    btnGui.disabled = DS_CHO.length === 0 || dangGui;
+
+    if (DS_CHO.length === 0) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    box.innerHTML = '';
+    DS_CHO.forEach(function(e, i){
+      var stt = i + 1;
+      var tong = tongSoLuong(e.data);
+      var div = document.createElement('div');
+      div.className = 'dong-phien';
+      div.innerHTML =
+        '<div>' +
+          '<div class="ten"><span class="stt">' + stt + '</span>' + e.ten + ' <span style="font-weight:400;color:var(--muted);">(' + e.data.vung + ')</span></div>' +
+          (e.diachi ? '<div class="diachi">' + e.diachi + '</div>' : '') +
+          '<div class="sl">Thùng 24: <b>' + tong.tongThung + '</b> · Lon lẻ: <b>' + tong.tongLe + '</b> · Quà tặng: <b>' + tong.tongQt + '</b> · Khách tiếp cận: <b>' + (e.data.khachTiepCan || 0) + '</b></div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' +
+          '<div class="gio">' + e.gio + '</div>' +
+          '<button type="button" class="xoa" data-idx="' + i + '">✕ Xoá</button>' +
+        '</div>';
+      box.appendChild(div);
+    });
+    box.querySelectorAll('.xoa').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        DS_CHO.splice(Number(this.dataset.idx), 1);
+        renderDanhSachCho();
+        renderDiemBan();
+      });
+    });
+  }
+
+  // ====== Tiện ích ngày tháng ======
+  function ngayInputToVN(value){ // "yyyy-mm-dd" -> "dd/mm/yyyy"
+    var p = (value || '').split('-');
+    return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : value;
+  }
+
+  document.getElementById('ngay').valueAsDate = new Date();
+
+  // ====== Tải danh sách điểm bán ======
+  function taiDanhSachDiemBan(){
+    google.script.run.withSuccessHandler(function(list){
+      DANH_SACH = list || [];
+      THEO_VUNG = {};
+      var vungSelect = document.getElementById('vung');
+      var giuVung = vungSelect.value;
+      vungSelect.innerHTML = '<option value="">— Chọn vùng —</option>';
+      var vungs = [];
+      DANH_SACH.forEach(function(item){
+        if (vungs.indexOf(item.vung) === -1) vungs.push(item.vung);
+        if (!THEO_VUNG[item.vung]) THEO_VUNG[item.vung] = [];
+        THEO_VUNG[item.vung].push(item);
+      });
+      vungs.forEach(function(v){
+        var opt = document.createElement('option');
+        opt.value = v; opt.textContent = v;
+        vungSelect.appendChild(opt);
+      });
+      if (giuVung && vungs.indexOf(giuVung) !== -1) vungSelect.value = giuVung;
+      taiDaNhapTrongNgay(renderDiemBan);
+    }).withFailureHandler(function(err){
+      showMsg('err', 'Không tải được danh sách điểm bán: ' + err.message);
+    }).getDanhSachDiemBan();
+  }
+
+  // ====== Tải danh sách điểm bán đã nhập trong ngày đang chọn, để ẩn bớt khỏi dropdown ======
+  function taiDaNhapTrongNgay(callback){
+    var ngayVN = ngayInputToVN(document.getElementById('ngay').value);
+    google.script.run.withSuccessHandler(function(list){
+      DA_NHAP = {};
+      (list || []).forEach(function(ma){ DA_NHAP[ma] = true; });
+      if (callback) callback();
+    }).withFailureHandler(function(){
+      DA_NHAP = {};
+      if (callback) callback();
+    }).layDiemBanDaNhap(ngayVN);
+  }
+
+  // ====== Vẽ lại dropdown Điểm bán theo Vùng đang chọn, bỏ các điểm đã nhập trong ngày ======
+  function renderDiemBan(giuMaDangChon){
+    var v = document.getElementById('vung').value;
+    var diemBanSelect = document.getElementById('diemBan');
+    diemBanSelect.innerHTML = '';
+    var optDefault = document.createElement('option');
+    optDefault.value = '';
+    optDefault.textContent = v ? '— Chọn điểm bán —' : '— Chọn vùng trước —';
+    diemBanSelect.appendChild(optDefault);
+
+    (THEO_VUNG[v] || []).forEach(function(item){
+      var daCo = DA_NHAP[item.ma] || dangChoCoMa(item.ma);
+      if (daCo && item.ma !== giuMaDangChon) return; // ẩn điểm đã có trong sheet hoặc đang chờ gửi
+      var opt = document.createElement('option');
+      opt.value = item.ma;
+      opt.textContent = item.ten;
+      opt.dataset.diachi = item.diachi;
+      diemBanSelect.appendChild(opt);
+    });
+
+    if (giuMaDangChon) diemBanSelect.value = giuMaDangChon;
+    capNhatDiaChi();
+  }
+
+  function capNhatDiaChi(){
+    var diemBanSelect = document.getElementById('diemBan');
+    var chon = diemBanSelect.options[diemBanSelect.selectedIndex];
+    document.getElementById('diaChiHienThi').value = (chon && chon.dataset.diachi) ? chon.dataset.diachi : '';
+  }
+
+  document.getElementById('vung').addEventListener('change', function(){
+    renderDiemBan();
+  });
+
+  document.getElementById('diemBan').addEventListener('change', capNhatDiaChi);
+
+  // Đổi ngày -> tải lại danh sách điểm đã nhập của ngày mới, cập nhật dropdown
+  document.getElementById('ngay').addEventListener('change', function(){
+    taiDaNhapTrongNgay(function(){ renderDiemBan(); });
+  });
+
+  taiDanhSachDiemBan();
+
+  // ====== Tổng quà tặng ======
+  function tinhTongQuaTang(){
+    var p = Number(document.getElementById('qt_premium').value) || 0;
+    var s = Number(document.getElementById('qt_sleek').value) || 0;
+    document.getElementById('tongQuaTang').textContent = p + s;
+  }
+  ['qt_premium','qt_sleek'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', tinhTongQuaTang);
+  });
+
+  function showMsg(type, text){
+    var el = document.getElementById('msg');
+    el.className = 'msg ' + (type || '');
+    el.textContent = text || '';
+  }
+
+  // ====== Enter nhảy tuần tự qua các ô (trừ textarea Ghi chú), bỏ qua ô đang ẩn ======
+  var form = document.getElementById('form');
+  function danhSachOTheoThuTu(){
+    return Array.prototype.slice.call(
+      form.querySelectorAll('input, select, textarea, button[type=submit]')
+    ).filter(function(el){ return !el.disabled && el.offsetParent !== null; });
+  }
+
+  form.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    var el = e.target;
+    var tag = el.tagName.toLowerCase();
+
+    // Trong ô Ghi chú: Enter thường để xuống dòng; chỉ gửi form khi bấm Ctrl/Cmd+Enter
+    if (tag === 'textarea') {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        form.requestSubmit ? form.requestSubmit() : document.getElementById('btnSubmit').click();
+      }
+      return;
+    }
+
+    e.preventDefault();
+    var list = danhSachOTheoThuTu();
+    var idx = list.indexOf(el);
+    if (idx > -1 && idx < list.length - 1) {
+      var next = list[idx + 1];
+      next.focus();
+      if (next.tagName.toLowerCase() === 'input' && next.select) next.select();
+    } else if (idx === list.length - 1) {
+      // đang ở ô cuối cùng -> thêm dòng vào danh sách chờ (giống thêm hàng vào giỏ), CHƯA gửi lên sheet
+      themVaoHangCho();
+    }
+  });
+
+  // ====== Đọc dữ liệu hiện có trên form, kiểm tra hợp lệ ======
+  function docDuLieuTuForm(){
+    var vungSelect = document.getElementById('vung');
+    var diemBanSelect = document.getElementById('diemBan');
+    if (!vungSelect.value || !diemBanSelect.value) {
+      showMsg('err', 'Vui lòng chọn Vùng và Điểm bán.');
+      return null;
+    }
+    var chonDiemBan = diemBanSelect.options[diemBanSelect.selectedIndex];
+    return {
+      data: {
+        ngay: ngayInputToVN(document.getElementById('ngay').value),
+        vung: vungSelect.value,
+        diemBan: diemBanSelect.value,
+        khachTiepCan: document.getElementById('khachTiepCan').value,
+        thung24: {
+          premium: document.getElementById('t24_premium').value,
+          sleek330: document.getElementById('t24_sleek').value,
+          trucBach: document.getElementById('t24_truc').value,
+          biaHoi500: document.getElementById('t24_biahoi').value
+        },
+        lonLe: {
+          premium: document.getElementById('le_premium').value,
+          sleek330: document.getElementById('le_sleek').value,
+          trucBach: document.getElementById('le_truc').value,
+          biaHoi500: document.getElementById('le_biahoi').value
+        },
+        quaTang: {
+          premium: document.getElementById('qt_premium').value,
+          sleek330: document.getElementById('qt_sleek').value
+        },
+        ghiChu: document.getElementById('ghiChu').value
+      },
+      ten: chonDiemBan ? chonDiemBan.textContent : diemBanSelect.value,
+      diachi: chonDiemBan && chonDiemBan.dataset.diachi ? chonDiemBan.dataset.diachi : ''
+    };
+  }
+
+  // ====== Xoá các ô số liệu trên form (giữ Ngày + Vùng) để nhập điểm tiếp theo ======
+  function xoaONhapLieu(){
+    document.getElementById('diemBan').value = '';
+    document.getElementById('diaChiHienThi').value = '';
+    ['khachTiepCan','t24_premium','t24_sleek','t24_truc','t24_biahoi',
+     'le_premium','le_sleek','le_truc','le_biahoi','qt_premium','qt_sleek','ghiChu'
+    ].forEach(function(id){ document.getElementById(id).value = ''; });
+    tinhTongQuaTang();
+    document.getElementById('ghiChuDetails').open = false;
+  }
+
+  // ====== Nút "Thêm dòng mới" / Enter ở ô cuối: CHỈ lưu tạm vào danh sách chờ, chưa đẩy lên sheet ======
+  function themVaoHangCho(){
+    var ketQua = docDuLieuTuForm();
+    if (!ketQua) return;
+
+    var now = new Date();
+    var gio = ('0'+now.getHours()).slice(-2) + ':' + ('0'+now.getMinutes()).slice(-2);
+    DS_CHO.push({ data: ketQua.data, ten: ketQua.ten, diachi: ketQua.diachi, gio: gio });
+
+    showMsg('ok', 'Đã thêm "' + ketQua.ten + '" vào danh sách chờ gửi.');
+    renderDanhSachCho();
+
+    xoaONhapLieu();
+    renderDiemBan(); // ẩn điểm vừa thêm khỏi dropdown (đang chờ gửi)
+    document.getElementById('diemBan').focus();
+  }
+  document.getElementById('btnThemMoi').addEventListener('click', themVaoHangCho);
+
+  // ====== Nút "Gửi dữ liệu lên bảng tính": đẩy TOÀN BỘ danh sách đang chờ lên sheet 1 lần ======
+  document.getElementById('btnSubmit').addEventListener('click', function(){
+    if (DS_CHO.length === 0) {
+      showMsg('err', 'Danh sách chờ đang trống. Bấm "➕ Thêm dòng mới" để thêm điểm bán trước.');
+      return;
+    }
+
+    var btn = document.getElementById('btnSubmit');
+    var btnThem = document.getElementById('btnThemMoi');
+    dangGui = true;
+    btn.disabled = true;
+    btnThem.disabled = true;
+    btn.textContent = 'Đang gửi...';
+    showMsg('', '');
+
+    var danhSachGui = DS_CHO.map(function(e){ return e.data; });
+
+    google.script.run.withSuccessHandler(function(res){
+      dangGui = false;
+      btn.disabled = false;
+      btnThem.disabled = false;
+      btn.textContent = 'Gửi dữ liệu lên bảng tính';
+      showMsg('ok', 'Đã ghi ' + res.count + ' dòng vào sheet, bắt đầu từ dòng ' + res.startRow + '. Cảm ơn bạn!');
+
+      // Đánh dấu các điểm vừa gửi là đã có trong sheet (để nếu chọn lại cùng ngày sẽ vẫn bị ẩn)
+      danhSachGui.forEach(function(d){ DA_NHAP[d.diemBan] = true; });
+
+      DS_CHO = [];
+      renderDanhSachCho();
+      renderDiemBan();
+    }).withFailureHandler(function(err){
+      dangGui = false;
+      btn.disabled = false;
+      btnThem.disabled = false;
+      btn.textContent = 'Gửi dữ liệu lên bảng tính';
+      showMsg('err', 'Lỗi: ' + err.message + ' (danh sách chờ vẫn được giữ nguyên, thử gửi lại)');
+      renderDanhSachCho();
+    }).nopNhieuDongSanLuong(danhSachGui);
+  });
+</script>
+</body>
+</html>
