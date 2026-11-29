@@ -180,6 +180,57 @@
   var DS_CHO = [];          // danh sách đang CHỜ GỬI (chưa đẩy lên sheet), mỗi phần tử: { data, ten, diachi, gio }
   var dangGui = false;
 
+  // ====== LƯU TẠM VÀO TRÌNH DUYỆT ======
+  var KHOA_CHO = 'sanluong_ds_cho_v1';
+  var KHOA_NHAP = 'sanluong_form_dang_nhap_v1';
+  var IDS_FORM = ['khachTiepCan','t24_premium','t24_sleek','t24_truc','t24_biahoi',
+                  'le_premium','le_sleek','le_truc','le_biahoi','qt_premium','qt_sleek','ghiChu'];
+  var DA_KHOI_PHUC_FORM = false;
+
+  function luuDanhSachCho(){
+    try { localStorage.setItem(KHOA_CHO, JSON.stringify(DS_CHO)); } catch(e){}
+  }
+  function khoiPhucDanhSachCho(){
+    try {
+      var s = localStorage.getItem(KHOA_CHO);
+      if (s) DS_CHO = JSON.parse(s) || [];
+    } catch(e){ DS_CHO = []; }
+  }
+  function luuFormDangNhap(){
+    try {
+      var o = {
+        ngay: document.getElementById('ngay').value,
+        vung: document.getElementById('vung').value,
+        diemBan: document.getElementById('diemBan').value
+      };
+      IDS_FORM.forEach(function(id){ o[id] = document.getElementById(id).value; });
+      localStorage.setItem(KHOA_NHAP, JSON.stringify(o));
+    } catch(e){}
+  }
+  function xoaFormDangNhapDaLuu(){
+    try { localStorage.removeItem(KHOA_NHAP); } catch(e){}
+  }
+  function khoiPhucFormDangNhap(){
+    if (DA_KHOI_PHUC_FORM) return;
+    DA_KHOI_PHUC_FORM = true;
+    try {
+      var s = localStorage.getItem(KHOA_NHAP);
+      if (!s) return;
+      var o = JSON.parse(s);
+      if (o.ngay) document.getElementById('ngay').value = o.ngay;
+      if (o.vung) document.getElementById('vung').value = o.vung;
+      taiDaNhapTrongNgay(function(){ renderDiemBan(o.diemBan || undefined); });
+      IDS_FORM.forEach(function(id){
+        if (o[id] !== undefined) document.getElementById(id).value = o[id];
+      });
+      if (o.ghiChu) document.getElementById('ghiChuDetails').open = true;
+      tinhTongQuaTang();
+    } catch(e){}
+  }
+  window.addEventListener('beforeunload', function(e){
+    if (DS_CHO.length > 0 && !dangGui) { e.preventDefault(); e.returnValue = ''; }
+  });
+
   function tongSoLuong(data){
     var t = data.thung24, l = data.lonLe, q = data.quaTang;
     var tongThung = (Number(t.premium)||0)+(Number(t.sleek330)||0)+(Number(t.trucBach)||0)+(Number(t.biaHoi500)||0);
@@ -193,6 +244,7 @@
   }
 
   function renderDanhSachCho(){
+    luuDanhSachCho();
     var card = document.getElementById('dsPhienCard');
     var box = document.getElementById('dsPhien');
     var btnGui = document.getElementById('btnSubmit');
@@ -256,7 +308,10 @@
         vungSelect.appendChild(opt);
       });
       if (giuVung && vungs.indexOf(giuVung) !== -1) vungSelect.value = giuVung;
-      taiDaNhapTrongNgay(renderDiemBan);
+      taiDaNhapTrongNgay(function(){
+        renderDiemBan();
+        khoiPhucFormDangNhap();
+      });
     }).withFailureHandler(function(err){
       showMsg('err', 'Không tải được danh sách điểm bán: ' + err.message);
     }).getDanhSachDiemBan();
@@ -316,6 +371,10 @@
     taiDaNhapTrongNgay(function(){ renderDiemBan(); });
   });
 
+  khoiPhucDanhSachCho();
+  renderDanhSachCho();
+  document.getElementById('form').addEventListener('input', luuFormDangNhap);
+  document.getElementById('form').addEventListener('change', luuFormDangNhap);
   taiDanhSachDiemBan();
 
   // ====== Tổng quà tặng ======
@@ -416,6 +475,7 @@
     ].forEach(function(id){ document.getElementById(id).value = ''; });
     tinhTongQuaTang();
     document.getElementById('ghiChuDetails').open = false;
+    xoaFormDangNhapDaLuu();
   }
 
   // ====== Nút "Thêm dòng mới" / Enter ở ô cuối: CHỈ lưu tạm vào danh sách chờ, chưa đẩy lên sheet ======
