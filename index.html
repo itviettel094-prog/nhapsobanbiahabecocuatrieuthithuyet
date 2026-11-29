@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><title>Nhập sản lượng hằng ngày · Kênh tạp hóa</title>
   <meta charset="utf-8">
   <style>
     :root{
@@ -174,7 +174,7 @@
   </div>
 
 <script>
-  var DANH_SACH = [];       // toàn bộ điểm bán
+  var API_URL='DÁN_URL_WEB_APP_/exec_VÀO_ĐÂY';window.google={script:{run:(function(){function mk(s,f){return new Proxy({},{get:function(_,n){if(n==='withSuccessHandler')return function(x){return mk(x,f)};if(n==='withFailureHandler')return function(x){return mk(s,x)};return function(){var a=arguments,p;if(n==='getDanhSachDiemBan')p=fetch(API_URL+'?action=danhsach');else if(n==='layDiemBanDaNhap')p=fetch(API_URL+'?action=danhap&ngay='+encodeURIComponent(a[0]));else p=fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'nop',list:a[0]})});p.then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);return j.data}).then(function(d){s&&s(d)},function(e){f&&f(e)})}}})}return mk(null,null)})()}};var DANH_SACH = [];       // toàn bộ điểm bán
   var THEO_VUNG = {};       // nhóm theo vùng
   var DA_NHAP = {};         // map mã điểm bán -> true nếu đã có trong sheet (ngày đang chọn)
   var DS_CHO = [];          // danh sách đang CHỜ GỬI (chưa đẩy lên sheet), mỗi phần tử: { data, ten, diachi, gio }
