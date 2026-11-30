@@ -808,32 +808,66 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
   });
 
   // ====== LỊCH SỬ NHẬP SẢN LƯỢNG ======
+  var LICH_SU_DATA = []; // lưu toàn bộ lịch sử tải về, để lọc theo ngày không cần gọi lại server
+
+  function veBangLichSu(list){
+    var box = document.getElementById('dsLichSu');
+    if (!list || !list.length) { box.innerHTML = '<div class="hint">Không có dữ liệu phù hợp.</div>'; return; }
+    var h = '<div class="bang-wrap"><table class="bang-cho"><thead><tr>' +
+      '<th>Ngày</th><th>Điểm bán</th><th>Vùng</th><th>Khách</th><th>Thùng 24</th><th>Lon lẻ</th><th>Quà tặng</th><th>Ghi chú</th><th>Trạng thái</th>' +
+      '</tr></thead><tbody>';
+    list.forEach(function(r){
+      var tongThung = (Number(r.t24.premium)||0)+(Number(r.t24.sleek330)||0)+(Number(r.t24.trucBach)||0)+(Number(r.t24.biaHoi500)||0);
+      var tongLe = (Number(r.le.premium)||0)+(Number(r.le.sleek330)||0)+(Number(r.le.trucBach)||0)+(Number(r.le.biaHoi500)||0);
+      h += '<tr>' +
+        '<td>' + r.ngay + '</td>' +
+        '<td class="cot-ten">' + r.diemBan + '</td>' +
+        '<td>' + r.vung + '</td>' +
+        '<td>' + (r.khach || 0) + '</td>' +
+        '<td>' + tongThung + '</td>' +
+        '<td>' + tongLe + '</td>' +
+        '<td>' + (r.qt.tong || 0) + '</td>' +
+        '<td>' + (r.ghiChu || '') + '</td>' +
+        '<td>' + (r.kiemTra || '') + '</td>' +
+        '</tr>';
+    });
+    h += '</tbody></table></div>';
+    box.innerHTML = h;
+  }
+
+  // Chuyển "dd/MM/yyyy" -> số để so sánh (yyyyMMdd)
+  function ngayVNThanhSo(ngayVN){
+    var p = (ngayVN || '').split('/');
+    if (p.length !== 3) return 0;
+    return Number(p[2] + p[1].padStart(2,'0') + p[0].padStart(2,'0'));
+  }
+  // Chuyển input date "yyyy-mm-dd" -> số yyyyMMdd
+  function ngayInputThanhSo(value){
+    if (!value) return null;
+    return Number(value.replace(/-/g, ''));
+  }
+
+  function locLichSu(){
+    var tu = ngayInputThanhSo(document.getElementById('locTuNgay').value);
+    var den = ngayInputThanhSo(document.getElementById('locDenNgay').value);
+    var ketQua = LICH_SU_DATA.filter(function(r){
+      var so = ngayVNThanhSo(r.ngay);
+      if (tu !== null && so < tu) return false;
+      if (den !== null && so > den) return false;
+      return true;
+    });
+    veBangLichSu(ketQua);
+  }
+
   function moLichSu(){
     document.getElementById('overlayLichSu').style.display = 'block';
     var box = document.getElementById('dsLichSu');
     box.innerHTML = '<div class="hint">Đang tải...</div>';
+    document.getElementById('locTuNgay').value = '';
+    document.getElementById('locDenNgay').value = '';
     google.script.run.withSuccessHandler(function(list){
-      if (!list || !list.length) { box.innerHTML = '<div class="hint">Chưa có dữ liệu.</div>'; return; }
-      var h = '<div class="bang-wrap"><table class="bang-cho"><thead><tr>' +
-        '<th>Ngày</th><th>Điểm bán</th><th>Vùng</th><th>Khách</th><th>Thùng 24</th><th>Lon lẻ</th><th>Quà tặng</th><th>Ghi chú</th><th>Trạng thái</th>' +
-        '</tr></thead><tbody>';
-      list.forEach(function(r){
-        var tongThung = (Number(r.t24.premium)||0)+(Number(r.t24.sleek330)||0)+(Number(r.t24.trucBach)||0)+(Number(r.t24.biaHoi500)||0);
-        var tongLe = (Number(r.le.premium)||0)+(Number(r.le.sleek330)||0)+(Number(r.le.trucBach)||0)+(Number(r.le.biaHoi500)||0);
-        h += '<tr>' +
-          '<td>' + r.ngay + '</td>' +
-          '<td class="cot-ten">' + r.diemBan + '</td>' +
-          '<td>' + r.vung + '</td>' +
-          '<td>' + (r.khach || 0) + '</td>' +
-          '<td>' + tongThung + '</td>' +
-          '<td>' + tongLe + '</td>' +
-          '<td>' + (r.qt.tong || 0) + '</td>' +
-          '<td>' + (r.ghiChu || '') + '</td>' +
-          '<td>' + (r.kiemTra || '') + '</td>' +
-          '</tr>';
-      });
-      h += '</tbody></table></div>';
-      box.innerHTML = h;
+      LICH_SU_DATA = list || [];
+      veBangLichSu(LICH_SU_DATA);
     }).withFailureHandler(function(err){
       box.innerHTML = '<div class="hint" style="color:#dc2626;">Lỗi tải lịch sử: ' + err.message + '</div>';
     }).layLichSuSanLuong();
@@ -841,6 +875,7 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
   function dongLichSu(){ document.getElementById('overlayLichSu').style.display = 'none'; }
   document.getElementById('btnMoLichSu').addEventListener('click', moLichSu);
   document.getElementById('btnDongLichSu').addEventListener('click', dongLichSu);
+  document.getElementById('btnTimLichSu').addEventListener('click', locLichSu);
 
   }); // đóng window.addEventListener('load', ...)
 </script>
@@ -872,10 +907,21 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
 
 <div id="overlayLichSu" style="display:none;position:fixed;inset:0;background:rgba(6,40,20,.55);z-index:9998;padding:16px;overflow-y:auto;">
   <div style="background:#fff;border:2px solid #86efac;border-radius:16px;padding:18px;max-width:900px;margin:0 auto;color:#166534;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h2 style="margin:0;color:#166534;">Lịch Sử Nhập Sản Lượng</h2>
-      <button type="button" id="btnDongLichSu" style="width:auto;padding:6px 10px;background:#fff;color:#dc2626;border:1.5px solid #dc2626;border-radius:8px;">✕</button>
+    <div style="position:relative;margin-bottom:14px;">
+      <h2 style="margin:0;color:#166534;text-align:center;text-transform:uppercase;">Lịch Sử Nhập Sản Lượng</h2>
+      <button type="button" id="btnDongLichSu" style="position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;padding:6px 10px;background:#fff;color:#dc2626;border:1.5px solid #dc2626;border-radius:8px;">✕</button>
     </div>
+    <div class="row2" style="align-items:end;margin-bottom:12px;">
+      <div>
+        <label>Từ ngày</label>
+        <input type="date" id="locTuNgay">
+      </div>
+      <div>
+        <label>Đến ngày</label>
+        <input type="date" id="locDenNgay">
+      </div>
+    </div>
+    <button type="button" id="btnTimLichSu" style="margin-bottom:12px;">🔎 Tìm kiếm</button>
     <div id="dsLichSu" style="max-height:60vh;overflow:auto;"></div>
   </div>
 </div>
