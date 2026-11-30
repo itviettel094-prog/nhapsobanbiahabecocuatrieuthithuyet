@@ -746,6 +746,8 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
     }).nopNhieuDongSanLuong(danhSachGui);
   });
 
+  window.addEventListener('load', function(){
+
   // ====== DANH MỤC CỬA HÀNG ======
   function moDanhMuc(){
     document.getElementById('overlayDanhMuc').style.display = 'block';
@@ -839,6 +841,8 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
   function dongLichSu(){ document.getElementById('overlayLichSu').style.display = 'none'; }
   document.getElementById('btnMoLichSu').addEventListener('click', moLichSu);
   document.getElementById('btnDongLichSu').addEventListener('click', dongLichSu);
+
+  }); // đóng window.addEventListener('load', ...)
 </script>
 <div id="overlayGui"><div class="hop-gui" id="hopGui"></div></div>
 
