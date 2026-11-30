@@ -114,7 +114,7 @@
 .card h2, details.card summary{ text-transform:uppercase; }
     .bang-wrap{ overflow-x:auto; }
     .bang-cho{ width:100%; border-collapse:collapse; font-size:13px; }
-    .bang-cho th{ background:#dcfce7; color:#166534; font-weight:600; padding:8px 6px; border:1px solid #86efac; text-align:center; white-space:nowrap; }
+    .bang-cho th{ background:#dcfce7; color:#166534; font-weight:600; padding:8px 6px; border:1px solid #86efac; text-align:center; white-space:nowrap; position:sticky; top:0; z-index:2; }
     .bang-cho td{ padding:8px 6px; border:1px solid #bbf7d0; text-align:center; vertical-align:middle; }
     .bang-cho .cot-ten{ min-width:130px; }
     .bang-cho .ten{ font-weight:600; }
@@ -810,16 +810,48 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
   // ====== LỊCH SỬ NHẬP SẢN LƯỢNG ======
   var LICH_SU_DATA = []; // lưu toàn bộ lịch sử tải về, để lọc theo ngày không cần gọi lại server
 
+  function sapXepTheoCuaHang(list){
+    var copy = list.slice();
+    copy.sort(function(a, b){
+      if (a.diemBan < b.diemBan) return -1;
+      if (a.diemBan > b.diemBan) return 1;
+      return 0;
+    });
+    return copy;
+  }
+
+  function tinhSTT(dsHienThi, theoCuaHang){
+    var ketQua = [];
+    var dem = 0;
+    var maCuoi = null;
+    dsHienThi.forEach(function(r){
+      if (theoCuaHang){
+        if (r.diemBan !== maCuoi){ dem = 0; maCuoi = r.diemBan; }
+        dem++;
+      } else {
+        dem++;
+      }
+      ketQua.push(dem);
+    });
+    return ketQua;
+  }
+
   function veBangLichSu(list){
     var box = document.getElementById('dsLichSu');
     if (!list || !list.length) { box.innerHTML = '<div class="hint">Không có dữ liệu phù hợp.</div>'; return; }
+
+    var theoCuaHang = document.getElementById('dongTheoCuaHang').checked;
+    var dsHienThi = theoCuaHang ? sapXepTheoCuaHang(list) : list;
+    var dsSTT = tinhSTT(dsHienThi, theoCuaHang);
+
     var h = '<div class="bang-wrap"><table class="bang-cho"><thead><tr>' +
-      '<th>Ngày</th><th>Điểm bán</th><th>Vùng</th><th>Khách</th><th>Thùng 24</th><th>Lon lẻ</th><th>Quà tặng</th><th>Ghi chú</th><th>Trạng thái</th>' +
+      '<th>STT</th><th>Ngày</th><th>Điểm bán</th><th>Vùng</th><th>Khách</th><th>Thùng 24</th><th>Lon lẻ</th><th>Quà tặng</th><th>Ghi chú</th><th>Trạng thái</th>' +
       '</tr></thead><tbody>';
-    list.forEach(function(r){
+    dsHienThi.forEach(function(r, i){
       var tongThung = (Number(r.t24.premium)||0)+(Number(r.t24.sleek330)||0)+(Number(r.t24.trucBach)||0)+(Number(r.t24.biaHoi500)||0);
       var tongLe = (Number(r.le.premium)||0)+(Number(r.le.sleek330)||0)+(Number(r.le.trucBach)||0)+(Number(r.le.biaHoi500)||0);
       h += '<tr>' +
+        '<td>' + dsSTT[i] + '</td>' +
         '<td>' + r.ngay + '</td>' +
         '<td class="cot-ten">' + r.diemBan + '</td>' +
         '<td>' + r.vung + '</td>' +
@@ -847,17 +879,23 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
     return Number(value.replace(/-/g, ''));
   }
 
+  var LICH_SU_DANG_LOC = [];
+
   function locLichSu(){
     var tu = ngayInputThanhSo(document.getElementById('locTuNgay').value);
     var den = ngayInputThanhSo(document.getElementById('locDenNgay').value);
-    var ketQua = LICH_SU_DATA.filter(function(r){
+    LICH_SU_DANG_LOC = LICH_SU_DATA.filter(function(r){
       var so = ngayVNThanhSo(r.ngay);
       if (tu !== null && so < tu) return false;
       if (den !== null && so > den) return false;
       return true;
     });
-    veBangLichSu(ketQua);
+    veBangLichSu(LICH_SU_DANG_LOC);
   }
+
+  document.getElementById('dongTheoCuaHang').addEventListener('change', function(){
+    veBangLichSu(LICH_SU_DANG_LOC);
+  });
 
   function moLichSu(){
     document.getElementById('overlayLichSu').style.display = 'block';
@@ -865,9 +903,11 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
     box.innerHTML = '<div class="hint">Đang tải...</div>';
     document.getElementById('locTuNgay').value = '';
     document.getElementById('locDenNgay').value = '';
+    document.getElementById('dongTheoCuaHang').checked = false;
     google.script.run.withSuccessHandler(function(list){
       LICH_SU_DATA = list || [];
-      veBangLichSu(LICH_SU_DATA);
+      LICH_SU_DANG_LOC = LICH_SU_DATA;
+      veBangLichSu(LICH_SU_DANG_LOC);
     }).withFailureHandler(function(err){
       box.innerHTML = '<div class="hint" style="color:#dc2626;">Lỗi tải lịch sử: ' + err.message + '</div>';
     }).layLichSuSanLuong();
@@ -911,7 +951,7 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
       <h2 style="margin:0;color:#166534;text-align:center;text-transform:uppercase;">Lịch Sử Nhập Sản Lượng</h2>
       <button type="button" id="btnDongLichSu" style="position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;padding:6px 10px;background:#fff;color:#dc2626;border:1.5px solid #dc2626;border-radius:8px;">✕</button>
     </div>
-    <div class="row2" style="align-items:end;margin-bottom:12px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:12px;">
       <div>
         <label>Từ ngày</label>
         <input type="date" id="locTuNgay">
@@ -920,9 +960,13 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
         <label>Đến ngày</label>
         <input type="date" id="locDenNgay">
       </div>
+      <button type="button" id="btnTimLichSu" style="width:auto;white-space:nowrap;padding:10px 16px;">🔎 Tìm kiếm</button>
     </div>
-    <button type="button" id="btnTimLichSu" style="margin-bottom:12px;">🔎 Tìm kiếm</button>
-    <div id="dsLichSu" style="max-height:60vh;overflow:auto;"></div>
+    <label style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;margin-bottom:10px;">
+      <input type="checkbox" id="dongTheoCuaHang" style="width:auto;margin:0;">
+      Đánh STT riêng theo từng cửa hàng (hết cửa hàng này lại về 1 cho cửa hàng kế tiếp)
+    </label>
+    <div id="dsLichSu" style="max-height:60vh;overflow:auto;position:relative;"></div>
   </div>
 </div>
 </body>
