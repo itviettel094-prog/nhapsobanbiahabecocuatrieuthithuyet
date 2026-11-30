@@ -185,6 +185,8 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
           </div>
         </div>
         <div class="hint">Điểm bán đã nhập trong ngày đang chọn sẽ tự ẩn khỏi danh sách để tránh nhập trùng.</div>
+<div class="hint" id="canhBaoTrung" style="display:none;color:#dc2626;font-weight:700;">⚠ Điểm bán này đã có dữ liệu trong ngày đã chọn!</div>
+<div class="hint" id="canhBaoTrung" style="display:none;color:#dc2626;font-weight:700;">⚠ Điểm bán này đã có dữ liệu trong ngày đã chọn!</div>
 
         <label>Khách tiếp cận</label>
         <input type="number" id="khachTiepCan" min="0" placeholder="0">
@@ -546,6 +548,11 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
     var diemBanSelect = document.getElementById('diemBan');
     var chon = diemBanSelect.options[diemBanSelect.selectedIndex];
     document.getElementById('diaChiHienThi').value = (chon && chon.dataset.diachi) ? chon.dataset.diachi : '';
+
+    var canhBao = document.getElementById('canhBaoTrung');
+    var maDangChon = diemBanSelect.value;
+    var daTrung = maDangChon && (DA_NHAP[maDangChon] || dangChoCoMa(maDangChon));
+    canhBao.style.display = daTrung ? 'block' : 'none';
   }
 
   document.getElementById('vung').addEventListener('change', function(){
@@ -623,6 +630,10 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
     var diemBanSelect = document.getElementById('diemBan');
     if (!vungSelect.value || !diemBanSelect.value) {
       showMsg('err', 'Vui lòng chọn Vùng và Điểm bán.');
+      return null;
+    }
+    if (DA_NHAP[diemBanSelect.value] || dangChoCoMa(diemBanSelect.value)) {
+      showMsg('err', 'Điểm bán này đã có dữ liệu — vui lòng chọn điểm bán khác.');
       return null;
     }
     var chonDiemBan = diemBanSelect.options[diemBanSelect.selectedIndex];
