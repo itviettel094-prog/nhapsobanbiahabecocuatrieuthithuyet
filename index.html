@@ -836,21 +836,56 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
     return ketQua;
   }
 
+  // Lấy danh sách tên điểm bán duy nhất, theo đúng thứ tự xuất hiện trong danh sách đang hiển thị
+  function layDanhSachCuaHangDuyNhat(list){
+    var seen = {}, ds = [];
+    list.forEach(function(r){
+      if (!seen[r.diemBan]) { seen[r.diemBan] = true; ds.push(r.diemBan); }
+    });
+    return ds;
+  }
+
+  // Sinh màu pastel theo chỉ số, xoay vòng sắc độ (hue), né hẳn dải màu xanh lá (quanh 140°) để không trùng màu chữ
+  function mauChoChiSo(idx, tong){
+    var vungTranh = 70;          // độ rộng dải màu xanh lá cần né (khoảng 105°-175°)
+    var batDau = 180;            // bắt đầu tính màu từ ngay sau dải xanh lá
+    var cungConLai = 360 - vungTranh;
+    var hue = (batDau + idx * cungConLai / Math.max(tong, 1)) % 360;
+    return 'hsl(' + hue.toFixed(0) + ', 65%, 88%)';
+  }
+
   function veBangLichSu(list){
     var box = document.getElementById('dsLichSu');
     if (!list || !list.length) { box.innerHTML = '<div class="hint">Không có dữ liệu phù hợp.</div>'; return; }
 
     var theoCuaHang = document.getElementById('dongTheoCuaHang').checked;
+    var kieuToMau = document.getElementById('kieuToMau').value;
     var dsHienThi = theoCuaHang ? sapXepTheoCuaHang(list) : list;
     var dsSTT = tinhSTT(dsHienThi, theoCuaHang);
 
-    var h = '<div class="bang-wrap"><table class="bang-cho"><thead><tr>' +
+    var dsCuaHangDuyNhat = layDanhSachCuaHangDuyNhat(dsHienThi);
+    var mauTheoCuaHang = {};
+    dsCuaHangDuyNhat.forEach(function(ten, idx){
+      mauTheoCuaHang[ten] = mauChoChiSo(idx, dsCuaHangDuyNhat.length);
+    });
+
+    // KHÔNG bọc thêm div cuộn ngang riêng nữa — #dsLichSu đã tự cuộn cả ngang lẫn dọc,
+    // bọc thêm sẽ làm "dính" (sticky) của dòng tiêu đề bị gãy khi cuộn.
+    var h = '<table class="bang-cho"><thead><tr>' +
       '<th>STT</th><th>Ngày</th><th>Điểm bán</th><th>Vùng</th><th>Khách</th><th>Thùng 24</th><th>Lon lẻ</th><th>Quà tặng</th><th>Ghi chú</th><th>Trạng thái</th>' +
       '</tr></thead><tbody>';
     dsHienThi.forEach(function(r, i){
       var tongThung = (Number(r.t24.premium)||0)+(Number(r.t24.sleek330)||0)+(Number(r.t24.trucBach)||0)+(Number(r.t24.biaHoi500)||0);
       var tongLe = (Number(r.le.premium)||0)+(Number(r.le.sleek330)||0)+(Number(r.le.trucBach)||0)+(Number(r.le.biaHoi500)||0);
-      h += '<tr>' +
+
+      var mauDong = '';
+      if (kieuToMau === 'xenke') {
+        mauDong = (i % 2 === 0) ? 'background:#ffffff;' : 'background:#eff6ff;';
+      } else if (kieuToMau === 'theocuahang') {
+        mauDong = 'background:' + (mauTheoCuaHang[r.diemBan] || '#ffffff') + ';';
+      }
+
+      h += '<tr style="' + mauDong + '">' +
         '<td>' + dsSTT[i] + '</td>' +
         '<td>' + r.ngay + '</td>' +
         '<td class="cot-ten">' + r.diemBan + '</td>' +
@@ -863,7 +898,7 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
         '<td>' + (r.kiemTra || '') + '</td>' +
         '</tr>';
     });
-    h += '</tbody></table></div>';
+    h += '</tbody></table>';
     box.innerHTML = h;
   }
 
@@ -896,6 +931,9 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
   document.getElementById('dongTheoCuaHang').addEventListener('change', function(){
     veBangLichSu(LICH_SU_DANG_LOC);
   });
+  document.getElementById('kieuToMau').addEventListener('change', function(){
+    veBangLichSu(LICH_SU_DANG_LOC);
+  });
 
   function moLichSu(){
     document.getElementById('overlayLichSu').style.display = 'block';
@@ -904,6 +942,7 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
     document.getElementById('locTuNgay').value = '';
     document.getElementById('locDenNgay').value = '';
     document.getElementById('dongTheoCuaHang').checked = false;
+    document.getElementById('kieuToMau').value = 'khong';
     google.script.run.withSuccessHandler(function(list){
       LICH_SU_DATA = list || [];
       LICH_SU_DANG_LOC = LICH_SU_DATA;
@@ -966,6 +1005,16 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
       <input type="checkbox" id="dongTheoCuaHang" style="width:auto;margin:0;">
       Đánh STT riêng theo từng cửa hàng (hết cửa hàng này lại về 1 cho cửa hàng kế tiếp)
     </label>
+
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;">
+      <label style="margin:0;white-space:nowrap;">Tô màu:</label>
+      <select id="kieuToMau" style="width:auto;">
+        <option value="khong">Không tô màu</option>
+        <option value="xenke">Xen kẽ chẵn/lẻ</option>
+        <option value="theocuahang">Theo từng cửa hàng</option>
+      </select>
+    </div>
+
     <div id="dsLichSu" style="max-height:60vh;overflow:auto;position:relative;"></div>
   </div>
 </div>
