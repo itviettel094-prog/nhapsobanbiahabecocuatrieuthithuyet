@@ -154,7 +154,11 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
 <body>
   <div class="wrap">
     <h1>Báo cáo sản lượng hằng ngày · Kênh tạp hóa</h1>
-    
+
+    <div class="row2" style="margin-bottom:14px;">
+      <button type="button" id="btnMoDanhMuc" class="btn-phu">📋 Danh Mục Cửa Hàng</button>
+      <button type="button" id="btnMoLichSu" class="btn-phu">🕒 Lịch Sử</button>
+    </div>
 
     <form id="form">
       <div class="card">
@@ -185,7 +189,6 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
           </div>
         </div>
         <div class="hint">Điểm bán đã nhập trong ngày đang chọn sẽ tự ẩn khỏi danh sách để tránh nhập trùng.</div>
-<div class="hint" id="canhBaoTrung" style="display:none;color:#dc2626;font-weight:700;">⚠ Điểm bán này đã có dữ liệu trong ngày đã chọn!</div>
 <div class="hint" id="canhBaoTrung" style="display:none;color:#dc2626;font-weight:700;">⚠ Điểm bán này đã có dữ liệu trong ngày đã chọn!</div>
 
         <label>Khách tiếp cận</label>
@@ -242,7 +245,13 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
   </div>
 
 <script>
-  var API_URL='https://script.google.com/macros/s/AKfycbz5-MxS1RfICNq2K4WyvWCf1OpTSSqMNoWUUmdp8fCYEROLqv_85Zjjx1omq9o4BpB6/exec'; API_URL=API_URL.replace(/\s+/g,'');window.google={script:{run:(function(){function mk(s,f){return new Proxy({},{get:function(_,n){if(n==='withSuccessHandler')return function(x){return mk(x,f)};if(n==='withFailureHandler')return function(x){return mk(s,x)};return function(){var a=arguments,p;if(n==='getDanhSachDiemBan')p=fetch(API_URL+'?action=danhsach');else if(n==='layDiemBanDaNhap')p=fetch(API_URL+'?action=danhap&ngay='+encodeURIComponent(a[0]));else p=fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'nop',list:a[0]})});p.then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);return j.data}).then(function(d){s&&s(d)},function(e){f&&f(e)})}}})}return mk(null,null)})()}};var DANH_SACH = [];       // toàn bộ điểm bán
+  var API_URL='https://script.google.com/macros/s/AKfycbz5-MxS1RfICNq2K4WyvWCf1OpTSSqMNoWUUmdp8fCYEROLqv_85Zjjx1omq9o4BpB6/exec'; API_URL=API_URL.replace(/\s+/g,'');window.google={script:{run:(function(){function mk(s,f){return new Proxy({},{get:function(_,n){if(n==='withSuccessHandler')return function(x){return mk(x,f)};if(n==='withFailureHandler')return function(x){return mk(s,x)};return function(){var a=arguments,p;
+  if(n==='getDanhSachDiemBan')p=fetch(API_URL+'?action=danhsach');
+  else if(n==='layDiemBanDaNhap')p=fetch(API_URL+'?action=danhap&ngay='+encodeURIComponent(a[0]));
+  else if(n==='layLichSuSanLuong')p=fetch(API_URL+'?action=lichsu');
+  else if(n==='themCuaHangMoi')p=fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'themcuahang',vung:a[0],ten:a[1],diaChi:a[2]})});
+  else p=fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'nop',list:a[0]})});
+  p.then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);return j.data}).then(function(d){s&&s(d)},function(e){f&&f(e)})}}})}return mk(null,null)})()}};var DANH_SACH = [];       // toàn bộ điểm bán
   var THEO_VUNG = {};       // nhóm theo vùng
   var DA_NHAP = {};         // map mã điểm bán -> true nếu đã có trong sheet (ngày đang chọn)
   var DS_CHO = [];          // danh sách đang CHỜ GỬI (chưa đẩy lên sheet), mỗi phần tử: { data, ten, diachi, gio }
@@ -736,7 +745,135 @@ body, label, .small-label, .hint, .tong, .tong b, .bang-cho td, .bang-cho .phu, 
       renderDanhSachCho();
     }).nopNhieuDongSanLuong(danhSachGui);
   });
+
+  // ====== DANH MỤC CỬA HÀNG ======
+  function moDanhMuc(){
+    document.getElementById('overlayDanhMuc').style.display = 'block';
+    var vungSelect = document.getElementById('chVung');
+    vungSelect.innerHTML = '<option value="">— Chọn vùng —</option>';
+    Object.keys(THEO_VUNG).forEach(function(v){
+      var opt = document.createElement('option');
+      opt.value = v; opt.textContent = v;
+      vungSelect.appendChild(opt);
+    });
+    renderDsCuaHang('');
+  }
+  function dongDanhMuc(){ document.getElementById('overlayDanhMuc').style.display = 'none'; }
+  document.getElementById('btnMoDanhMuc').addEventListener('click', moDanhMuc);
+  document.getElementById('btnDongDanhMuc').addEventListener('click', dongDanhMuc);
+
+  function renderDsCuaHang(tuKhoa){
+    var box = document.getElementById('dsCuaHang');
+    var kw = (tuKhoa || '').toLowerCase().trim();
+    var list = DANH_SACH.filter(function(item){
+      return !kw || item.ten.toLowerCase().indexOf(kw) > -1;
+    });
+    if (list.length === 0) { box.innerHTML = '<div class="hint">Không tìm thấy cửa hàng nào.</div>'; return; }
+    var h = '';
+    list.forEach(function(item){
+      h += '<div class="dong-phien">' +
+        '<div><div class="ten">' + item.ten + ' <span style="font-weight:400;color:var(--muted);">(' + item.vung + ')</span></div>' +
+        '<div class="diachi">' + (item.diachi || '') + '</div></div></div>';
+    });
+    box.innerHTML = h;
+  }
+  document.getElementById('timKiemCuaHang').addEventListener('input', function(){
+    renderDsCuaHang(this.value);
+  });
+
+  document.getElementById('btnLuuCuaHangMoi').addEventListener('click', function(){
+    var vung = document.getElementById('chVung').value;
+    var ten = document.getElementById('chTen').value.trim();
+    var diaChi = document.getElementById('chDiaChi').value.trim();
+    var msgEl = document.getElementById('msgCuaHang');
+    if (!vung || !ten) {
+      msgEl.className = 'msg err'; msgEl.textContent = 'Vui lòng chọn Vùng và nhập Tên cửa hàng.';
+      return;
+    }
+    var btn = this;
+    btn.disabled = true; btn.textContent = 'Đang lưu...';
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled = false; btn.textContent = 'Lưu cửa hàng mới';
+      msgEl.className = 'msg ok'; msgEl.textContent = 'Đã thêm cửa hàng "' + ten + '".';
+      document.getElementById('chTen').value = '';
+      document.getElementById('chDiaChi').value = '';
+      taiDanhSachDiemBan();
+      setTimeout(function(){ renderDsCuaHang(document.getElementById('timKiemCuaHang').value); }, 400);
+    }).withFailureHandler(function(err){
+      btn.disabled = false; btn.textContent = 'Lưu cửa hàng mới';
+      msgEl.className = 'msg err'; msgEl.textContent = err.message;
+    }).themCuaHangMoi(vung, ten, diaChi);
+  });
+
+  // ====== LỊCH SỬ NHẬP SẢN LƯỢNG ======
+  function moLichSu(){
+    document.getElementById('overlayLichSu').style.display = 'block';
+    var box = document.getElementById('dsLichSu');
+    box.innerHTML = '<div class="hint">Đang tải...</div>';
+    google.script.run.withSuccessHandler(function(list){
+      if (!list || !list.length) { box.innerHTML = '<div class="hint">Chưa có dữ liệu.</div>'; return; }
+      var h = '<div class="bang-wrap"><table class="bang-cho"><thead><tr>' +
+        '<th>Ngày</th><th>Điểm bán</th><th>Vùng</th><th>Khách</th><th>Thùng 24</th><th>Lon lẻ</th><th>Quà tặng</th><th>Ghi chú</th><th>Trạng thái</th>' +
+        '</tr></thead><tbody>';
+      list.forEach(function(r){
+        var tongThung = (Number(r.t24.premium)||0)+(Number(r.t24.sleek330)||0)+(Number(r.t24.trucBach)||0)+(Number(r.t24.biaHoi500)||0);
+        var tongLe = (Number(r.le.premium)||0)+(Number(r.le.sleek330)||0)+(Number(r.le.trucBach)||0)+(Number(r.le.biaHoi500)||0);
+        h += '<tr>' +
+          '<td>' + r.ngay + '</td>' +
+          '<td class="cot-ten">' + r.diemBan + '</td>' +
+          '<td>' + r.vung + '</td>' +
+          '<td>' + (r.khach || 0) + '</td>' +
+          '<td>' + tongThung + '</td>' +
+          '<td>' + tongLe + '</td>' +
+          '<td>' + (r.qt.tong || 0) + '</td>' +
+          '<td>' + (r.ghiChu || '') + '</td>' +
+          '<td>' + (r.kiemTra || '') + '</td>' +
+          '</tr>';
+      });
+      h += '</tbody></table></div>';
+      box.innerHTML = h;
+    }).withFailureHandler(function(err){
+      box.innerHTML = '<div class="hint" style="color:#dc2626;">Lỗi tải lịch sử: ' + err.message + '</div>';
+    }).layLichSuSanLuong();
+  }
+  function dongLichSu(){ document.getElementById('overlayLichSu').style.display = 'none'; }
+  document.getElementById('btnMoLichSu').addEventListener('click', moLichSu);
+  document.getElementById('btnDongLichSu').addEventListener('click', dongLichSu);
 </script>
 <div id="overlayGui"><div class="hop-gui" id="hopGui"></div></div>
+
+<div id="overlayDanhMuc" style="display:none;position:fixed;inset:0;background:rgba(6,40,20,.55);z-index:9998;padding:16px;overflow-y:auto;">
+  <div style="background:#fff;border:2px solid #86efac;border-radius:16px;padding:18px;max-width:680px;margin:0 auto;color:#166534;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;color:#166534;">Danh Mục Cửa Hàng</h2>
+      <button type="button" id="btnDongDanhMuc" style="width:auto;padding:6px 10px;background:#fff;color:#dc2626;border:1.5px solid #dc2626;border-radius:8px;">✕</button>
+    </div>
+    <input type="text" id="timKiemCuaHang" placeholder="🔎 Tìm tên cửa hàng...">
+    <div id="dsCuaHang" style="max-height:300px;overflow-y:auto;margin:10px 0 14px;"></div>
+    <details id="themCuaHangDetails">
+      <summary style="cursor:pointer;color:#15803d;font-weight:700;">➕ Thêm cửa hàng mới</summary>
+      <div style="margin-top:10px;">
+        <label>Vùng</label>
+        <select id="chVung"><option value="">— Chọn vùng —</option></select>
+        <label>Tên cửa hàng</label>
+        <input type="text" id="chTen" placeholder="Tên cửa hàng">
+        <label>Địa chỉ</label>
+        <input type="text" id="chDiaChi" placeholder="Địa chỉ">
+        <button type="button" id="btnLuuCuaHangMoi" style="margin-top:10px;">Lưu cửa hàng mới</button>
+        <div class="msg" id="msgCuaHang"></div>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div id="overlayLichSu" style="display:none;position:fixed;inset:0;background:rgba(6,40,20,.55);z-index:9998;padding:16px;overflow-y:auto;">
+  <div style="background:#fff;border:2px solid #86efac;border-radius:16px;padding:18px;max-width:900px;margin:0 auto;color:#166534;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;color:#166534;">Lịch Sử Nhập Sản Lượng</h2>
+      <button type="button" id="btnDongLichSu" style="width:auto;padding:6px 10px;background:#fff;color:#dc2626;border:1.5px solid #dc2626;border-radius:8px;">✕</button>
+    </div>
+    <div id="dsLichSu" style="max-height:60vh;overflow:auto;"></div>
+  </div>
+</div>
 </body>
 </html>
